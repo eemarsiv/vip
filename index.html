@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EEM Arşiv</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: white; }
+        
+        /* Cam Tasarımı */
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Arkaplan Animasyonu */
+        .bg-anim {
+            background: radial-gradient(circle at center, #1e40af, #0f172a, #000000);
+            background-size: 200% 200%;
+            animation: moveBg 15s ease infinite;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+        }
+        @keyframes moveBg { 0% {background-position: 0% 50%} 50% {background-position: 100% 50%} 100% {background-position: 0% 50%} }
+
+        /* Buton tıklama efekti */
+        .btn-press:active { transform: scale(0.96); }
+        
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-anim"></div>
+
+    <div id="app" v-cloak class="min-h-screen flex flex-col items-center py-10 px-4">
+        
+        <div class="text-center mb-10 w-full max-w-2xl">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 mb-2">
+                EEM HUB
+            </h1>
+            <p class="text-gray-400 text-sm md:text-base">EEM VİP Arşiv</p>
+        </div>
+
+        <div class="w-full max-w-2xl">
+            
+            <button v-if="step > 1 || searchQuery" @click="resetFlow" class="mb-4 text-gray-400 hover:text-white flex items-center gap-2 text-sm font-bold transition-colors">
+                <i class="fas fa-arrow-left"></i> Geri Dön
+            </button>
+
+            <div class="relative mb-8">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input v-model="searchQuery" type="text" placeholder="Ders adı ara..." 
+                    class="w-full glass h-14 rounded-2xl pl-12 pr-4 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-lg">
+                <button v-if="searchQuery" @click="searchQuery = ''" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 p-2">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div v-if="step === 1 && !searchQuery">
+                <h2 class="text-xl font-bold mb-4 text-gray-300 pl-1">Sınıf Seçimi</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <button v-for="n in 4" :key="n" @click="selectClass(n)" 
+                        class="glass btn-press h-32 md:h-40 rounded-2xl flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-all border-b-4 border-transparent hover:border-blue-500">
+                        <span class="text-5xl font-black text-gray-200">{{ n }}</span>
+                        <span class="text-xs font-bold uppercase tracking-widest text-gray-500">.SINIF</span>
+                    </button>
+                </div>
+                
+                <button @click="viewFavorites" class="mt-6 w-full glass btn-press h-16 rounded-2xl flex items-center justify-center gap-2 text-yellow-400 font-bold hover:bg-white/5 transition-all">
+                    <i class="fas fa-star"></i> Favorilerim ({{ favoriteList.length }})
+                </button>
+            </div>
+
+            <div v-if="step === 2 && !searchQuery">
+                <h2 class="text-2xl font-bold mb-6 text-white"><span class="text-blue-400">{{ selectedClass }}. Sınıf</span> Dönemi</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button @click="selectTerm(1)" class="glass btn-press p-6 rounded-2xl flex items-center gap-4 hover:bg-white/10 transition-all text-left group">
+                        <div class="w-14 h-14 rounded-full bg-orange-500/20 flex items-center justify-center text-orange-400 group-hover:scale-110 transition-transform">
+                            <i class="fab fa-canadian-maple-leaf text-2xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-xl font-bold">Güz Dönemi</div>
+                            <div class="text-xs text-gray-400 uppercase font-bold">1. Yarıyıl</div>
+                        </div>
+                    </button>
+
+                    <button @click="selectTerm(2)" class="glass btn-press p-6 rounded-2xl flex items-center gap-4 hover:bg-white/10 transition-all text-left group">
+                        <div class="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-seedling text-2xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-xl font-bold">Bahar Dönemi</div>
+                            <div class="text-xs text-gray-400 uppercase font-bold">2. Yarıyıl</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="step === 3 || searchQuery || isFavView">
+                
+                <div v-if="!searchQuery && !isFavView" class="mb-4">
+                    <h2 class="text-2xl font-bold">{{ selectedClass }}. Sınıf</h2>
+                    <p class="text-gray-400 text-sm">{{ selectedTerm === 1 ? 'Güz' : 'Bahar' }} Dönemi Dersleri</p>
+                </div>
+                <div v-if="isFavView && !searchQuery" class="mb-4">
+                    <h2 class="text-2xl font-bold text-yellow-400">Favorilerim</h2>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3">
+                    <div v-for="course in filteredCourses" :key="course.id" 
+                        class="glass p-4 rounded-xl flex items-center justify-between group active:bg-white/10 transition-colors">
+                        
+                        <a :href="course.link" target="_blank" class="flex items-center gap-4 flex-1">
+                            <div class="w-12 h-12 rounded-lg bg-blue-600/20 flex items-center justify-center text-blue-400 shrink-0">
+                                <i class="fas fa-folder text-xl"></i>
+                            </div>
+                            
+                            <div>
+                                <h3 class="font-bold text-gray-100 text-sm md:text-base">{{ course.name }}</h3>
+                                <p class="text-xs text-gray-500">{{ course.class }}. Sınıf • {{ course.term }}. Dönem</p>
+                            </div>
+                        </a>
+
+                        <button @click.stop="toggleFav(course.id)" class="p-3 text-gray-500 hover:text-yellow-400 transition-colors">
+                            <i :class="isFav(course.id) ? 'fas text-yellow-400' : 'far'" class="fa-star text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="filteredCourses.length === 0" class="text-center py-20 text-gray-500">
+                    <i class="fas fa-ghost text-4xl mb-4 opacity-50"></i>
+                    <p>{{ isFavView ? 'Henüz favori eklemediniz.' : 'Sonuç bulunamadı.' }}</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    courses: database, // data.js'den gelir
+                    step: 1, // 1: Sınıf, 2: Dönem, 3: Liste
+                    selectedClass: null,
+                    selectedTerm: null,
+                    searchQuery: '',
+                    isFavView: false,
+                    favoriteList: JSON.parse(localStorage.getItem('eem_favs_final')) || []
+                }
+            },
+            computed: {
+                filteredCourses() {
+                    // 1. Arama varsa her şeyde ara
+                    if (this.searchQuery) {
+                        const q = this.searchQuery.toLowerCase();
+                        return this.courses.filter(c => c.name.toLowerCase().includes(q));
+                    }
+                    // 2. Favori görünümü
+                    if (this.isFavView) {
+                        return this.courses.filter(c => this.favoriteList.includes(c.id));
+                    }
+                    // 3. Normal Akış
+                    if (this.selectedClass && this.selectedTerm) {
+                        return this.courses.filter(c => c.class === this.selectedClass && c.term === this.selectedTerm);
+                    }
+                    return [];
+                }
+            },
+            methods: {
+                selectClass(n) { this.selectedClass = n; this.step = 2; },
+                selectTerm(n) { this.selectedTerm = n; this.step = 3; },
+                viewFavorites() { this.isFavView = true; this.step = 3; },
+                
+                resetFlow() {
+                    if (this.searchQuery) { this.searchQuery = ''; return; }
+                    if (this.isFavView) { this.isFavView = false; this.step = 1; return; }
+                    
+                    if (this.step === 3) this.step = 2;
+                    else if (this.step === 2) { this.step = 1; this.selectedClass = null; }
+                },
+                
+                toggleFav(id) {
+                    if (this.favoriteList.includes(id)) this.favoriteList = this.favoriteList.filter(fid => fid !== id);
+                    else this.favoriteList.push(id);
+                    localStorage.setItem('eem_favs_final', JSON.stringify(this.favoriteList));
+                },
+                isFav(id) { return this.favoriteList.includes(id); }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
